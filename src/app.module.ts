@@ -25,6 +25,8 @@ import { ConfigService } from '@nestjs/config';
       },
     } as any),
     ProductsModule,
+
+    // database connection
   ],
   controllers: [AppController],
   providers: [AppService],
