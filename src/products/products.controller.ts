@@ -7,6 +7,8 @@ import {
   UsePipes,
   ValidationPipe,
   Patch,
+  Delete,
+  HttpCode,
 } from '@nestjs/common';
 import { ProductsService } from './products.service';
 import type { Product } from './product.interface';
@@ -18,27 +20,33 @@ export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Get()
-  findAll(): Product[] {
-    return this.productsService.findAll();
+  async findAll(): Promise<Product[]> {
+    return await this.productsService.findAll();
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string): Product {
-    return this.productsService.findOne(Number(id));
+  async findOne(@Param('id') id: string): Promise<Product> {
+    return await this.productsService.findOne(Number(id));
   }
 
   @Post()
   @UsePipes(new ValidationPipe())
-  create(@Body() createProductDto: CreateProductDto): Product {
-    return this.productsService.create(createProductDto);
+  async create(@Body() createProductDto: CreateProductDto): Promise<Product> {
+    return await this.productsService.create(createProductDto);
   }
 
   @Patch(':id')
   @UsePipes(new ValidationPipe())
-  update(
+  async update(
     @Param('id') id: string,
     @Body() updateProductDto: UpdateProductDto,
-  ): Product {
-    return this.productsService.update(Number(id), updateProductDto);
+  ): Promise<Product> {
+    return await this.productsService.update(Number(id), updateProductDto);
+  }
+
+  @Delete(':id')
+  @HttpCode(200)
+  async delete(@Param('id') id: string): Promise<{ message: string }> {
+    return await this.productsService.delete(Number(id));
   }
 }

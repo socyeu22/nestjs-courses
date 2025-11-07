@@ -1,66 +1,127 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Product } from './product.interface';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Product } from './product.entity';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 
 @Injectable()
 //Service quản lý sản phẩm
 export class ProductsService {
-  //Dữ liệu sản phẩm
-  private products: Product[] = [
-    { id: 1, name: 'Lapton', price: 50, description: 'May tinh xach tay' },
-    { id: 2, name: 'Tablet', price: 20, description: 'May tinh bang' },
-    {
-      id: 3,
-      name: 'Smartphone',
-      price: 10,
-      description: 'Dien thoai thong minh',
-    },
-  ];
+  constructor(
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
+  ) {}
+
   // Lấy tất cả sản phẩm
-  findAll(): Product[] {
-    return this.products;
+  async findAll(): Promise<Product[]> {
+    return await this.productRepository.find({
+      order: { id: 'ASC' },
+    });
   }
 
   // Tìm sản phẩm theo ID
-  findOne(id: number): Product {
-    const product = this.products.find((product) => product.id === id);
+  async findOne(id: number): Promise<Product> {
+    const product = await this.productRepository.findOne({ where: { id } });
+
     if (!product) {
-      throw new Error('Product not found');
+      throw new NotFoundException(`Product with ID ${id} not found`);
     }
+
     return product;
   }
 
   // Tạo sản phẩm mới
-  create(createProductDto: CreateProductDto): Product {
-    const newProduct: Product = {
-      id: this.generateId(),
-      ...createProductDto,
-    };
-    this.products.push(newProduct);
-    return newProduct;
+  async create(createProductDto: CreateProductDto): Promise<Product> {
+    const product = this.productRepository.create(createProductDto);
+    return await this.productRepository.save(product);
   }
+
   // Cập nhật sản phẩm
-  update(id: number, updateProductDto: UpdateProductDto): Product {
-    const productIndex = this.products.findIndex(
-      (product) => product.id === id,
-    );
+  async update(
+    id: number,
+    updateProductDto: UpdateProductDto,
+  ): Promise<Product> {
+    const product = await this.findOne(id); // Kiểm tra tồn tại
 
-    if (productIndex === -1) {
-      throw new NotFoundException('Product with ID ${id} not found');
-    }
+    // Cập nhật từng field
+    Object.assign(product, updateProductDto);
 
-    this.products[productIndex] = {
-      ...this.products[productIndex],
-      ...updateProductDto,
-    };
-
-    return this.products[productIndex];
+    return await this.productRepository.save(product);
   }
 
-  // Tạo ID mới cho sản phẩm
-  private generateId(): number {
-    const maxId = Math.max(...this.products.map((product) => product.id));
-    return maxId + 1;
+  // XÓA SẢN PHẨM
+  async delete(id: number): Promise<{ message: string }> {
+    const product = await this.findOne(id); // Kiểm tra tồn tại
+
+    await this.productRepository.remove(product);
+
+    return {
+      message: `Product '${product.name}' has been deleted successfully`,
+    };
   }
 }
+/*
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Product } from './product.entity';
+import { CreateProductDto } from './dto/create-product.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
+
+@Injectable()
+export class ProductsService {
+  constructor(
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
+  ) {}
+
+  // LẤY TẤT CẢ SẢN PHẨM
+  async findAll(): Promise<Product[]> {
+    return await this.productRepository.find({
+      order: { id: 'ASC' },
+    });
+  }
+
+  // LẤY SẢN PHẨM THEO ID
+  async findOne(id: number): Promise<Product> {
+    const product = await this.productRepository.findOne({ where: { id } });
+
+    if (!product) {
+      throw new NotFoundException(`Product with ID ${id} not found`);
+    }
+
+    return product;
+  }
+
+  // TẠO SẢN PHẨM MỚI
+  async create(createProductDto: CreateProductDto): Promise<Product> {
+    const product = this.productRepository.create(createProductDto);
+    return await this.productRepository.save(product);
+  }
+
+  // CẬP NHẬT SẢN PHẨM
+  async update(
+    id: number,
+    updateProductDto: UpdateProductDto,
+  ): Promise<Product> {
+    const product = await this.findOne(id); // Kiểm tra tồn tại
+
+    // Cập nhật từng field
+    Object.assign(product, updateProductDto);
+
+    return await this.productRepository.save(product);
+  }
+
+  // XÓA SẢN PHẨM
+  async delete(id: number): Promise<{ message: string }> {
+    const product = await this.findOne(id); // Kiểm tra tồn tại
+
+    await this.productRepository.remove(product);
+
+    return {
+      message: `Product '${product.name}' has been deleted successfully`,
+    };
+  }
+}
+*/
