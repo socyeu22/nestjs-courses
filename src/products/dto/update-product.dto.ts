@@ -1,4 +1,5 @@
 import { IsString, IsNumber, IsOptional, Min } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class UpdateProductDto {
   @IsOptional()
@@ -6,11 +7,16 @@ export class UpdateProductDto {
   name?: string;
 
   @IsOptional()
-  @IsNumber({}, { message: 'Price must be a number' })
+  @IsNumber()
   @Min(0, { message: 'Price must be a non-negative number' })
+  @Type(() => Number)
   price?: number;
 
   @IsOptional()
   @IsString()
   description?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  categoryId?: number | null;
 }
